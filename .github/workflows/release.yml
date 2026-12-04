@@ -1,0 +1,111 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  packages: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Read mod metadata from gradle.properties
+        id: meta
+        shell: bash
+        run: |
+          get_prop() {
+            grep -E "^${1}=" gradle.properties | head -n 1 | cut -d'=' -f2- | tr -d '\r'
+          }
+
+          JAVA_VERSION="$(get_prop java_version)"
+          MOD_NAME="$(get_prop mod_name)"
+          MOD_VERSION="$(get_prop mod_version)"
+          MC_VERSION="$(get_prop minecraft_version)"
+
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          elif [[ -n "${INPUT_TAG}" ]]; then
+            TAG="${INPUT_TAG}"
+          else
+            TAG="v${MOD_VERSION}"
+          fi
+
+          {
+            echo "java_version=${JAVA_VERSION:-25}"
+            echo "tag=${TAG}"
+            echo "title=${MOD_NAME} ${MOD_VERSION} (MC ${MC_VERSION})"
+          } >> "$GITHUB_OUTPUT"
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: ${{ steps.meta.outputs.java_version }}
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build mod jars
+        run: ./gradlew build --no-daemon
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Collect Fabric and NeoForge release jars
+        shell: bash
+        run: |
+          mkdir -p release-artifacts
+          shopt -s nullglob
+          for loader in fabric neoforge; do
+            for jar in "${loader}/build/libs/"*.jar; do
+              case "$jar" in
+                *-dev.jar|*-shadow-dev.jar|*-sources.jar|*-javadoc.jar)
+                  continue
+                  ;;
+              esac
+              cp "$jar" release-artifacts/
+            done
+          done
+
+          jars=(release-artifacts/*.jar)
+          if [[ ${#jars[@]} -eq 0 ]]; then
+            echo "::error::No release jars found in fabric/build/libs or neoforge/build/libs"
+            exit 1
+          fi
+          ls -lh release-artifacts/
+
+      - name: Create Draft GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          TITLE: ${{ steps.meta.outputs.title }}
+        run: |
+          shopt -s nullglob
+          jars=(release-artifacts/*.jar)
+          notes_args=(--generate-notes)
+          if [[ -f changelog.md ]]; then
+            notes_args=(--notes-file changelog.md)
+          fi
+
+          gh release create "$TAG" "${jars[@]}" \
+            --draft \
+            --title "$TITLE" \
+            --target "${GITHUB_SHA}" \
+            "${notes_args[@]}"

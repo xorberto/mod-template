@@ -1,0 +1,24 @@
+plugins {
+    id 'net.neoforged.moddev'
+    id 'com.gradleup.shadow'
+    id 'io.github.xorberto.mod'
+}
+
+String modId = mod_id
+
+neoForge {
+    runs {
+        data {
+            clientData()
+            gameDirectory = file('run/data')
+            programArguments.addAll([
+                '--mod', modId,
+                '--all',
+                '--output', file('src/generated/resources/').absolutePath,
+                '--existing', file('src/main/resources/').absolutePath
+            ])
+        }
+    }
+}
+
+sourceSets.main.resources { srcDir 'src/generated/resources' }
