@@ -67,12 +67,12 @@ jobs:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Collect Fabric and NeoForge release jars
+      - name: Collect Fabric, NeoForge, and Forge release jars
         shell: bash
         run: |
           mkdir -p release-artifacts
           shopt -s nullglob
-          for loader in fabric neoforge; do
+          for loader in fabric neoforge forge; do
             for jar in "${loader}/build/libs/"*.jar; do
               case "$jar" in
                 *-dev.jar|*-shadow-dev.jar|*-sources.jar|*-javadoc.jar)
@@ -85,7 +85,7 @@ jobs:
 
           jars=(release-artifacts/*.jar)
           if [[ ${#jars[@]} -eq 0 ]]; then
-            echo "::error::No release jars found in fabric/build/libs or neoforge/build/libs"
+            echo "::error::No release jars found in fabric/build/libs, neoforge/build/libs, or forge/build/libs"
             exit 1
           fi
           ls -lh release-artifacts/

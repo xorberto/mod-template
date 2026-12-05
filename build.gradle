@@ -3,6 +3,8 @@ plugins {
     id 'net.fabricmc.fabric-loom' version '1.18.1' apply false
     // see https://projects.neoforged.net/neoforged/moddevgradle for new versions
     id 'net.neoforged.moddev' version '2.0.147' apply false
+    // see https://maven.minecraftforge.net/net/minecraftforge/gradle/net.minecraftforge.gradle.gradle.plugin/maven-metadata.xml for new versions
+    id 'net.minecraftforge.gradle' version '7.0.41' apply false
     // see https://gradleup.com/shadow/ for new versions
     id 'com.gradleup.shadow' version '9.6.1' apply false
     // see https://github.com/xorberto/mod-gradle-scripts
@@ -27,6 +29,8 @@ subprojects {
                 'description'                   : project.description,
                 'neoforge_version'              : neoforge_version,
                 'neoforge_loader_version_range' : neoforge_loader_version_range,
+                'forge_version'                 : forge_version,
+                'forge_loader_version_range'    : forge_loader_version_range,
                 'credits'                       : credits,
                 'display_url'                   : display_url,
                 'sources_url'                   : sources_url,
