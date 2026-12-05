@@ -8,7 +8,7 @@ plugins {
     // see https://gradleup.com/shadow/ for new versions
     id 'com.gradleup.shadow' version '9.6.1' apply false
     // see https://github.com/xorberto/mod-gradle-scripts
-    id 'io.github.xorberto.mod' version '1.0.0' apply false
+    id 'io.github.xorberto.mod' version '1.1.0' apply false
 }
 
 subprojects {
