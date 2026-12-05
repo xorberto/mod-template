@@ -28,6 +28,10 @@ subprojects {
                 'neoforge_version'              : neoforge_version,
                 'neoforge_loader_version_range' : neoforge_loader_version_range,
                 'credits'                       : credits,
+                'display_url'                   : display_url,
+                'sources_url'                   : sources_url,
+                'issue_tracker_url'             : issue_tracker_url,
+                'update_json_url'               : update_json_url,
                 'java_version'                  : java_version
             ]
 
@@ -37,6 +41,9 @@ subprojects {
 
             filesMatching(['META-INF/mods.toml', 'META-INF/neoforge.mods.toml']) {
                 expand expandProps
+                filter { String line ->
+                    line ==~ /^\s*[A-Za-z0-9_]+\s*=\s*"\s*"(\s*#.*)?$/ ? null : line
+                }
             }
 
             filesMatching(['pack.mcmeta', 'fabric.mod.json', '*.mixins.json']) {
@@ -44,6 +51,20 @@ subprojects {
             }
 
             inputs.properties(expandProps)
+
+            doLast {
+                def fabricModJson = file("${destinationDir}/fabric.mod.json")
+                if (fabricModJson.exists()) {
+                    def json = new groovy.json.JsonSlurper().parse(fabricModJson)
+                    if (json.contact instanceof Map) {
+                        json.contact.values().removeIf { it instanceof String && it.trim().isEmpty() }
+                        if (json.contact.isEmpty()) {
+                            json.remove('contact')
+                        }
+                    }
+                    fabricModJson.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(json)) + '\n', 'UTF-8')
+                }
+            }
         }
     }
 }
